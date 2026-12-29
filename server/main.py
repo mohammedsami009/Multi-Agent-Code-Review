@@ -30,6 +30,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://multi-agent-code-review-frontend.vercel.app",
+        "https://multi-agent-code-review-frontend-6m89fyhec.vercel.app",
         "http://localhost:5173"
     ],
     allow_credentials=False,
