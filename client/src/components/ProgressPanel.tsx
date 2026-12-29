@@ -52,12 +52,12 @@ export default function ProgressPanel({ request, onReset, onDone }: Props) {
 
         async function startStream() {
             try {
-                const res = await fetch('/stream', {
+                const res = await fetch(`${API_BASE_URL}/stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(request),
                     signal: ctrl.signal,
-                })
+                });
 
                 if (!res.ok) throw new Error(`Server error ${res.status}`)
                 if (!res.body) throw new Error('No response body')
