@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Issue, Language, ReviewRequest, StreamEvent } from '../types.ts'
 import IssueCard from './IssueCard.tsx'
 import SummaryCard from './SummaryCard.tsx'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 
 interface Props {
     request: ReviewRequest
