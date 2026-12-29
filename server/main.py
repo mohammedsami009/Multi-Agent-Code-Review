@@ -28,7 +28,11 @@ app = FastAPI(title="Multi-Agent Code Review System")
 # allow React dev server to talk to FastAPI
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vite default port
+    allow_origins=[
+        "https://multi-agent-code-review-frontend.vercel.app",
+        "http://localhost:5173"
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
