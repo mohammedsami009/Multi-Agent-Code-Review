@@ -5,6 +5,7 @@ from google import genai
 from google.genai import types
 from agents.state import AgentState
 from agents.prompts import SYNTHESIZER_PROMPT
+from agents.utils import flag_out_of_range_line
 from models import Issue
 from json_repair import repair_json
 
@@ -29,11 +30,12 @@ def synthesizer_agent(state: AgentState) -> dict:
 
     user_message = _build_user_message(code, filename, all_issues)
 
+    max_line = max(1, len(code.splitlines()))
     result = None
     last_error = "Synthesis failed"
     for attempt in range(MAX_RETRIES):
         try:
-            result = _call_llm(user_message, filename)
+            result = _call_llm(user_message, filename, max_line)
             if result is not None:
                 break
             last_error = "Synthesizer returned invalid or empty JSON"
@@ -126,6 +128,29 @@ def _reconstruct_issues(merged_issues: list, all_issues: list, filename: str) ->
         n = len(agent_agreement)
         confidence = 1.0 if n == 3 else 0.67 if n == 2 else 0.33
 
+        # preserve differing fixes from other merged agents as explicit alternatives
+        notes = group.get("cross_domain_notes", None)
+        base_fix = (base.suggested_fix or "").strip()
+        alt_fixes = []
+        seen_fixes = {base_fix} if base_fix else set()
+        for idx in valid:
+            if idx == best_idx:
+                continue
+            other = all_issues[idx]
+            other_fix = (other.suggested_fix or "").strip()
+            if other_fix and other_fix not in seen_fixes:
+                seen_fixes.add(other_fix)
+                alt_fixes.append(f"[Alternative fix from {other.agent}]: {other_fix}")
+        if alt_fixes:
+            alt_block = "\n".join(alt_fixes)
+            notes = f"{notes}\n{alt_block}" if notes else alt_block
+
+        # carry forward any out-of-range line flag from representative issue
+        if base.cross_domain_notes and "[OUT_OF_RANGE_LINE:" in base.cross_domain_notes:
+            for part in base.cross_domain_notes.splitlines():
+                if "[OUT_OF_RANGE_LINE:" in part and (not notes or part not in notes):
+                    notes = f"{notes}\n{part}" if notes else part
+
         try:
             issue = Issue(
                 agent="synthesizer",
@@ -139,7 +164,7 @@ def _reconstruct_issues(merged_issues: list, all_issues: list, filename: str) ->
                 suggested_fix=base.suggested_fix,
                 confidence=confidence,
                 agent_agreement=agent_agreement,
-                cross_domain_notes=group.get("cross_domain_notes", None),
+                cross_domain_notes=notes,
             )
             result.append(issue)
         except Exception as e:
@@ -149,23 +174,25 @@ def _reconstruct_issues(merged_issues: list, all_issues: list, filename: str) ->
     return sorted(result, key=lambda i: SEVERITY_RANK[i.severity])
 
 
-def _parse_new_issues(items: list, filename: str) -> list[Issue]:
+def _parse_new_issues(items: list, filename: str, max_line: int = 10000) -> list[Issue]:
     issues = []
     for item in items:
         try:
+            raw_line = int(item.get("line", 1))
+            notes = flag_out_of_range_line(raw_line, max_line, None)
             issue = Issue(
                 agent="synthesizer",
                 category=item.get("category", "security"),
                 issue_type=item.get("issue_type", "Unknown"),
                 severity=item.get("severity", "low"),
                 file=item.get("file", filename),
-                line=max(1, int(item.get("line", 1))),
+                line=raw_line,
                 evidence=item.get("evidence", ""),
                 llm_reasoning=item.get("llm_reasoning", ""),
                 suggested_fix=item.get("suggested_fix", ""),
                 confidence=0.4,
                 agent_agreement=["synthesizer"],
-                cross_domain_notes=None,
+                cross_domain_notes=notes,
             )
             issues.append(issue)
         except Exception as e:
@@ -173,7 +200,7 @@ def _parse_new_issues(items: list, filename: str) -> list[Issue]:
     return issues
 
 
-def _call_llm(user_message: str, filename: str) -> dict:
+def _call_llm(user_message: str, filename: str, max_line: int = 10000) -> dict:
     client = genai.Client()
     response = client.models.generate_content(
         model="gemini-3.1-flash-lite",
@@ -212,7 +239,7 @@ def _call_llm(user_message: str, filename: str) -> dict:
 
     return {
         "merged_issues": parsed.get("merged_issues", []),
-        "new_issues": _parse_new_issues(parsed.get("new_issues", []), filename),
+        "new_issues": _parse_new_issues(parsed.get("new_issues", []), filename, max_line),
         "summary": parsed.get("summary", ""),
         "fixed_code": parsed.get("fixed_code", "")
     }

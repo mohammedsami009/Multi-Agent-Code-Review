@@ -1,0 +1,270 @@
+[
+  {
+    "id": "case_01",
+    "filename": "case_01.py",
+    "language": "python",
+    "code": "import sqlite3\n\ndef get_user(username: str) -> list:\n    \"\"\"Fetch user by username.\"\"\"\n    conn = sqlite3.connect('app.db')\n    cur = conn.cursor()\n    query = \"SELECT * FROM users WHERE name = '\" + username + \"'\"\n    cur.execute(query)\n    return cur.fetchall()\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "SQL Injection", "line": 7, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_02",
+    "filename": "case_02.py",
+    "language": "python",
+    "code": "def add(a: int, b: int) -> int:\n    \"\"\"Return the sum of two integers.\"\"\"\n    return a + b\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_03",
+    "filename": "case_03.py",
+    "language": "python",
+    "code": "import os\n\ndef ping_host(host: str) -> int:\n    \"\"\"Ping a host.\"\"\"\n    return os.system(\"ping -c 1 \" + host)\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "OS Command Injection", "line": 5, "severity": "critical"}
+    ]
+  },
+  {
+    "id": "case_04",
+    "filename": "case_04.py",
+    "language": "python",
+    "code": "def calc(expr: str) -> object:\n    \"\"\"Evaluate expression.\"\"\"\n    return eval(expr)\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Code Injection", "line": 3, "severity": "critical"}
+    ]
+  },
+  {
+    "id": "case_05",
+    "filename": "case_05.py",
+    "language": "python",
+    "code": "def clamp(value: float, low: float, high: float) -> float:\n    \"\"\"Clamp value between low and high inclusive.\"\"\"\n    return max(low, min(value, high))\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_06",
+    "filename": "case_06.py",
+    "language": "python",
+    "code": "import pickle\n\ndef load_session(raw: bytes) -> object:\n    \"\"\"Deserialize session.\"\"\"\n    return pickle.loads(raw)\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Unsafe Deserialization", "line": 5, "severity": "critical"}
+    ]
+  },
+  {
+    "id": "case_07",
+    "filename": "case_07.py",
+    "language": "python",
+    "code": "import yaml\n\ndef parse_cfg(text: str) -> dict:\n    \"\"\"Parse YAML config.\"\"\"\n    return yaml.load(text, Loader=yaml.Loader)\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Unsafe Deserialization", "line": 5, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_08",
+    "filename": "case_08.py",
+    "language": "python",
+    "code": "API_TOKEN = \"sk_live_51N9xYzToken12345\"\n\ndef get_token() -> str:\n    \"\"\"Return API token.\"\"\"\n    return API_TOKEN\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Hardcoded Credentials", "line": 1, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_09",
+    "filename": "case_09.py",
+    "language": "python",
+    "code": "def is_even(n: int) -> bool:\n    \"\"\"Return True if n is even.\"\"\"\n    return n % 2 == 0\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_10",
+    "filename": "case_10.py",
+    "language": "python",
+    "code": "import hashlib\n\ndef hash_password(pw: str) -> str:\n    \"\"\"Hash password.\"\"\"\n    return hashlib.md5(pw.encode()).hexdigest()\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Weak Cryptography", "line": 5, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_11",
+    "filename": "case_11.py",
+    "language": "python",
+    "code": "import subprocess\n\ndef list_dir(path: str) -> bytes:\n    \"\"\"List directory.\"\"\"\n    return subprocess.check_output(f\"ls {path}\", shell=True)\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "OS Command Injection", "line": 5, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_12",
+    "filename": "case_12.py",
+    "language": "python",
+    "code": "import os\n\ndef read_upload(filename: str) -> str:\n    \"\"\"Read uploaded file.\"\"\"\n    with open(os.path.join(\"/uploads\", filename), \"r\", encoding=\"utf-8\") as f:\n        return f.read()\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Path Traversal", "line": 5, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_13",
+    "filename": "case_13.py",
+    "language": "python",
+    "code": "def average(nums: list[float]) -> float:\n    \"\"\"Compute arithmetic mean of a non-empty list.\"\"\"\n    if not nums:\n        raise ValueError(\"nums must not be empty\")\n    return sum(nums) / len(nums)\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_14",
+    "filename": "case_14.py",
+    "language": "python",
+    "code": "def has_common(a: list[int], b: list[int]) -> bool:\n    \"\"\"Check if two lists share an element.\"\"\"\n    for x in a:\n        for y in b:\n            if x == y:\n                return True\n    return False\n",
+    "expected_issues": [
+      {"category": "performance", "issue_type": "O(n^2) nested loop", "line": 3, "severity": "medium"}
+    ]
+  },
+  {
+    "id": "case_15",
+    "filename": "case_15.py",
+    "language": "python",
+    "code": "import json\n\ndef greet(name: str) -> str:\n    \"\"\"Greet user.\"\"\"\n    return f\"Hello {name}\"\n",
+    "expected_issues": [
+      {"category": "maintainability", "issue_type": "Unused import", "line": 1, "severity": "low"}
+    ]
+  },
+  {
+    "id": "case_16",
+    "filename": "case_16.py",
+    "language": "python",
+    "code": "def safe_int(val: str) -> int:\n    \"\"\"Parse integer.\"\"\"\n    try:\n        return int(val)\n    except:\n        return 0\n",
+    "expected_issues": [
+      {"category": "maintainability", "issue_type": "Bare except clause", "line": 5, "severity": "medium"}
+    ]
+  },
+  {
+    "id": "case_17",
+    "filename": "case_17.py",
+    "language": "python",
+    "code": "def reverse_words(sentence: str) -> str:\n    \"\"\"Reverse word order in a sentence.\"\"\"\n    return \" \".join(sentence.split()[::-1])\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_18",
+    "filename": "case_18.js",
+    "language": "javascript",
+    "code": "function runExpr(input) {\n  return eval(input);\n}\nmodule.exports = { runExpr };\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Code Injection via eval", "line": 2, "severity": "critical"}
+    ]
+  },
+  {
+    "id": "case_19",
+    "filename": "case_19.js",
+    "language": "javascript",
+    "code": "function add(a, b) {\n  return a + b;\n}\nmodule.exports = { add };\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_20",
+    "filename": "case_20.js",
+    "language": "javascript",
+    "code": "function renderName(el, name) {\n  el.innerHTML = '<span>' + name + '</span>';\n}\nmodule.exports = { renderName };\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Cross-Site Scripting", "line": 2, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_21",
+    "filename": "case_21.js",
+    "language": "javascript",
+    "code": "const { exec } = require('child_process');\nfunction ping(host, cb) {\n  exec('ping -c 1 ' + host, cb);\n}\nmodule.exports = { ping };\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "OS Command Injection", "line": 3, "severity": "critical"}
+    ]
+  },
+  {
+    "id": "case_22",
+    "filename": "case_22.js",
+    "language": "javascript",
+    "code": "function clamp(val, min, max) {\n  return Math.max(min, Math.min(val, max));\n}\nmodule.exports = { clamp };\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_23",
+    "filename": "case_23.js",
+    "language": "javascript",
+    "code": "async function fetchAll(urls, fetcher) {\n  const out = [];\n  for (const url of urls) {\n    out.push(await fetcher(url));\n  }\n  return out;\n}\nmodule.exports = { fetchAll };\n",
+    "expected_issues": [
+      {"category": "performance", "issue_type": "Await in loop", "line": 4, "severity": "medium"}
+    ]
+  },
+  {
+    "id": "case_24",
+    "filename": "case_24.js",
+    "language": "javascript",
+    "code": "function makeFn(body) {\n  return new Function(body);\n}\nmodule.exports = { makeFn };\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Code Injection", "line": 2, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_25",
+    "filename": "case_25.js",
+    "language": "javascript",
+    "code": "function findItems(a, b) {\n  const out = [];\n  for (const x of a) {\n    for (const y of b) {\n      if (x === y) { out.push(x); }\n    }\n  }\n  return out;\n}\nmodule.exports = { findItems };\n",
+    "expected_issues": [
+      {"category": "performance", "issue_type": "O(n^2) nested loop", "line": 3, "severity": "medium"}
+    ]
+  },
+  {
+    "id": "case_26",
+    "filename": "case_26.js",
+    "language": "javascript",
+    "code": "function isEven(n) {\n  return n % 2 === 0;\n}\nmodule.exports = { isEven };\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_27",
+    "filename": "case_27.js",
+    "language": "javascript",
+    "code": "function isSame(a, b) {\n  var res = (a == b);\n  return res;\n}\nmodule.exports = { isSame };\n",
+    "expected_issues": [
+      {"category": "maintainability", "issue_type": "Use of var and loose equality", "line": 2, "severity": "low"}
+    ]
+  },
+  {
+    "id": "case_28",
+    "filename": "case_28.js",
+    "language": "javascript",
+    "code": "function double(n) {\n  const val = 42;\n  return n * 2;\n}\nmodule.exports = { double };\n",
+    "expected_issues": [
+      {"category": "maintainability", "issue_type": "Unused variable", "line": 2, "severity": "low"}
+    ]
+  },
+  {
+    "id": "case_29",
+    "filename": "case_29.js",
+    "language": "javascript",
+    "code": "const JWT_KEY = 'super-secret-signing-key-12345';\nfunction getKey() { return JWT_KEY; }\nmodule.exports = { getKey };\n",
+    "expected_issues": [
+      {"category": "security", "issue_type": "Hardcoded Credentials", "line": 1, "severity": "high"}
+    ]
+  },
+  {
+    "id": "case_30",
+    "filename": "case_30.js",
+    "language": "javascript",
+    "code": "async function fetchAll(urls, fetcher) {\n  return Promise.all(urls.map((u) => fetcher(u)));\n}\nmodule.exports = { fetchAll };\n",
+    "expected_issues": []
+  },
+  {
+    "id": "case_31",
+    "filename": "case_31.js",
+    "language": "javascript",
+    "code": "function joinItems(items) {\n  let out = '';\n  for (let i = 0; i < items.length; i++) {\n    out += items[i] + ',';\n  }\n  return out;\n}\nmodule.exports = { joinItems };\n",
+    "expected_issues": [
+      {"category": "performance", "issue_type": "String concatenation in loop", "line": 4, "severity": "low"}
+    ]
+  },
+  {
+    "id": "case_32",
+    "filename": "case_32.js",
+    "language": "javascript",
+    "code": "function sumArray(nums) {\n  return nums.reduce((acc, n) => acc + n, 0);\n}\nmodule.exports = { sumArray };\n",
+    "expected_issues": []
+  }
+]

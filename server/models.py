@@ -25,7 +25,7 @@ class Issue(BaseModel):
     issue_type: str
     severity: SeverityLevel
     file: str
-    line: int = Field(..., ge=1)                # ge=1 means line numbers start at 1, never 0 or negative
+    line: int                                   # un-clamped; out-of-range lines are flagged in cross_domain_notes
     evidence: str                               # raw static tool output that flagged this
     llm_reasoning: str                          # why the LLM thinks this is actually a problem
     suggested_fix: str

@@ -30,7 +30,6 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://multi-agent-code-review-frontend.vercel.app",
-        "https://multi-agent-code-review-frontend-6m89fyhec.vercel.app",
         "http://localhost:5173"
     ],
     allow_credentials=False,
@@ -61,7 +60,12 @@ def review_code(request: ReviewRequest):
         tool_outputs = run_tools(request.code, language, request.filename)
     except Exception as e:
         logger.error(f"Tool runner failed: {e}")
-        tool_outputs = {"semgrep": [], "bandit": [], "ruff": [], "eslint": []}
+        tool_outputs = {"semgrep": [], "bandit": [], "ruff": [], "eslint": [], "errors": [{"tool": "tool_runner", "error": str(e)}]}
+
+    tool_errors = [
+        {"agent": f"tool:{e['tool']}", "error": e["error"]}
+        for e in tool_outputs.get("errors", [])
+    ]
 
     # step 3 — normalize tool outputs into categorized findings
     normalized = normalize(tool_outputs, request.filename)
@@ -84,7 +88,7 @@ def review_code(request: ReviewRequest):
             "security_issues":          [],
             "performance_issues":       [],
             "maintainability_issues":   [],
-            "errors":                   [],
+            "errors":                   tool_errors,
             "final_issues":             [],
             "summary":                  "",
             "fixed_code":               "",
@@ -138,10 +142,16 @@ async def stream_review(request: ReviewRequest):
             tool_outputs = run_tools(request.code, language, request.filename)
         except Exception as e:
             logger.error(f"Tool runner failed: {e}")
-            tool_outputs = {"semgrep": [], "bandit": [], "ruff": [], "eslint": []}
+            tool_outputs = {"semgrep": [], "bandit": [], "ruff": [], "eslint": [], "errors": [{"tool": "tool_runner", "error": str(e)}]}
 
+        tool_errors = [
+            {"agent": f"tool:{e['tool']}", "error": e["error"]}
+            for e in tool_outputs.get("errors", [])
+        ]
         normalized = normalize(tool_outputs, request.filename)
-        yield f"data: {json.dumps({'event': 'tools_done'})}\n\n"
+        for err in tool_errors:
+            yield f"data: {json.dumps({'event': 'tool_error', 'tool': err['agent'], 'error': err['error']})}\n\n"
+        yield f"data: {json.dumps({'event': 'tools_done', 'errors': tool_errors})}\n\n"
 
         # step 3 — run LangGraph pipeline with streaming
         initial_state = {
@@ -186,7 +196,7 @@ async def stream_review(request: ReviewRequest):
                     raise chunk
                 yield chunk
 
-        all_errors = []
+        all_errors = list(tool_errors)
         final_issue_count = 0
 
         async for chunk in stream_chunks():

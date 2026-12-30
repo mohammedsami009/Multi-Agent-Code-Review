@@ -4,8 +4,8 @@ from google import genai
 from google.genai import types
 from agents.state import AgentState
 from agents.prompts import PERFORMANCE_PROMPT
+from agents.utils import parse_json_array, build_validated_issue
 from models import Issue
-from json_repair import repair_json
 
 logger = logging.getLogger(__name__)
 
@@ -14,11 +14,12 @@ def performance_agent(state: AgentState) -> dict:
     code = state["code"]
     filename = state.get("filename") or "submitted_code"
     performance_findings = state.get("performance_findings", [])
+    max_line = max(1, len(code.splitlines()))
 
     user_message = _build_user_message(code, filename, performance_findings)
 
     try:
-        issues = _call_llm(user_message, filename)
+        issues = _call_llm(user_message, filename, max_line)
     except Exception as e:
         logger.error(f"Performance agent LLM call failed: {e}")
         return {"performance_issues": [], "errors": [{"agent": "performance", "error": str(e)}]}
@@ -45,7 +46,7 @@ Review the code and findings above. Return your findings as a JSON array.
 """
 
 
-def _call_llm(user_message: str, filename: str) -> list[Issue]:
+def _call_llm(user_message: str, filename: str, max_line: int = 10000) -> list[Issue]:
     client = genai.Client()
     response = client.models.generate_content(
         model="gemini-3.1-flash-lite",
@@ -55,52 +56,12 @@ def _call_llm(user_message: str, filename: str) -> list[Issue]:
         )
     )
 
-    raw = response.text.strip()
-
-# strip markdown fences more robustly
-    if "```" in raw:
-        raw = raw.split("```")[1]
-        if raw.startswith("json"):
-            raw = raw[4:]
-        raw = raw.strip()
-
-# extract first JSON array if there's extra text around it
-    start = raw.find("[")
-    end = raw.rfind("]")
-    if start == -1 or end == -1:
-        logger.warning("Performance agent: no JSON array found in response")
-        return []
-    raw = raw[start:end+1]
-
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as e:
-        logger.warning(f"Performance agent: JSON parse failed: {e} — attempting repair")
-        try:
-            parsed = json.loads(repair_json(raw))
-            logger.info("Performance agent: JSON repaired successfully")
-        except Exception:
-            logger.warning("Performance agent: repair failed too")
-            return []
+    parsed = parse_json_array(response.text, "Performance agent")
 
     issues = []
     for item in parsed:
         try:
-            issue = Issue(
-                agent="performance",
-                category="performance",
-                issue_type=item.get("issue_type", "Unknown"),
-                severity=item.get("severity", "low"),
-                file=item.get("file", filename),
-                line=max(1, int(item.get("line", 1))),
-                evidence=item.get("evidence", ""),
-                llm_reasoning=item.get("llm_reasoning", ""),
-                suggested_fix=item.get("suggested_fix", ""),
-                confidence=float(item.get("confidence", 0.5)),
-                agent_agreement=item.get("agent_agreement", ["performance"]),
-                cross_domain_notes=item.get("cross_domain_notes", None),
-            )
-            issues.append(issue)
+            issues.append(build_validated_issue(item, "performance", "performance", filename, max_line))
         except Exception as e:
             logger.warning(f"Skipping malformed issue from performance agent: {e}")
             continue
